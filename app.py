@@ -41,13 +41,25 @@ if user_message:
         st.session_state.messages.append({"role": "user", "content": user_message})
     
     # send the user message to the n8n webhook
-    response = requests.post(
-        "http://localhost:5678/webhook/6be4ae4d-ead7-4cb8-85fe-c2bb3bec1e91",  # replace with your n8n webhook URL
-        json={"message": user_message}
-    )
-    
-    # get the AI response from webhook
-    ai_response = response.json()[0]["output"]
+    try:
+        response = requests.post(
+            "https://digressional-pandora-excludible.ngrok-free.dev/webhook/b391cc7b-2a04-42fd-9678-355f48eda0ce",  # replace with your n8n webhook URL
+            json={"message": user_message},
+            headers={"ngrok-skip-browser-warning": "69420"}
+        )
+        response.raise_for_status()
+        # get the AI response from webhook
+        response_json = response.json()
+        if isinstance(response_json, list) and len(response_json) > 0 and "output" in response_json[0]:
+            ai_response = response_json[0]["output"]
+        elif isinstance(response_json, dict) and "output" in response_json:
+            ai_response = response_json["output"]
+        else:
+            ai_response = f"**Error**: Unexpected JSON format received: `{response_json}`"
+    except requests.exceptions.JSONDecodeError:
+        ai_response = f"**Error**: Webhook returned invalid JSON. Response text: `{response.text}`"
+    except Exception as e:
+        ai_response = f"**Error**: Failed to get response from webhook. Details: {e}"
     
     # display the AI response in chat
     with st.chat_message("assistant"):
